@@ -1,0 +1,535 @@
+//
+// Source code recreated from a .class file by IntelliJ IDEA
+// (powered by Fernflower decompiler)
+//
+
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.LayoutManager;
+import java.awt.Point;
+import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.Random;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+
+public class AnaClass extends JPanel implements ActionListener, KeyListener {
+    private static final int GENISLIK = 900;
+    private static final int YUKSEKLIK = 650;
+    private static final double FOV = (double)460.0F;
+    private double oyuncuX = (double)0.0F;
+    private double oyuncuY = (double)0.0F;
+    private double hizX = (double)0.0F;
+    private double hizY = (double)0.0F;
+    private static final double KAMERA_YUKSEKLIK_OFSET = (double)24.0F;
+    private static final double GEMI_KAMERA_MESAFESI = (double)115.0F;
+    private boolean sol;
+    private boolean sag;
+    private boolean yukari;
+    private boolean asagi;
+    private boolean oyunBasladi = false;
+    private boolean duraklatildi = false;
+    private boolean oyunBitti = false;
+    private int skor = 0;
+    private double oyunHizi = (double)18.0F;
+    private int animasyonSayaci = 0;
+    private final JButton sagUstDuraklatButonu;
+    private final JButton baslatDevamButonu;
+    private final ArrayList<Engel3D> engeller = new ArrayList();
+    private final ArrayList<Yildiz3D> yildizlar = new ArrayList();
+    private final Random random = new Random();
+    private final Timer timer;
+
+    public AnaClass() {
+        this.setPreferredSize(new Dimension(900, 650));
+        this.setBackground(new Color(8, 10, 20));
+        this.setLayout((LayoutManager)null);
+        this.setFocusable(true);
+        this.addKeyListener(this);
+        this.sagUstDuraklatButonu = this.butonOlustur("DURAKLAT (P)", new Color(30, 45, 70), Color.WHITE);
+        this.sagUstDuraklatButonu.setFont(new Font("Consolas", 1, 14));
+        this.sagUstDuraklatButonu.setBounds(735, 20, 140, 36);
+        this.sagUstDuraklatButonu.setVisible(false);
+        this.sagUstDuraklatButonu.addActionListener((e) -> {
+            if (this.oyunBasladi && !this.oyunBitti) {
+                this.duraklatmayiDegistir();
+            }
+
+            this.requestFocusInWindow();
+        });
+        this.add(this.sagUstDuraklatButonu);
+        this.baslatDevamButonu = this.butonOlustur("BAŞLAT", new Color(0, 195, 240), Color.BLACK);
+        this.baslatDevamButonu.setBounds(340, 350, 220, 50);
+        this.baslatDevamButonu.addActionListener((e) -> {
+            if (!this.oyunBasladi) {
+                this.oyunBasladi = true;
+                this.duraklatildi = false;
+                this.baslatDevamButonu.setVisible(false);
+                this.sagUstDuraklatButonu.setVisible(true);
+            } else if (this.duraklatildi) {
+                this.duraklatmayiDegistir();
+            }
+
+            this.requestFocusInWindow();
+        });
+        this.add(this.baslatDevamButonu);
+
+        for(int i = 0; i < 140; ++i) {
+            this.yildizlar.add(new Yildiz3D((double)(this.random.nextInt(2000) - 1000), (double)(this.random.nextInt(1600) - 800), (double)(this.random.nextInt(2600) + 80)));
+        }
+
+        for(int i = 0; i < 20; ++i) {
+            this.engelEkle((double)(800 + i * 150));
+        }
+
+        this.timer = new Timer(16, this);
+        this.timer.start();
+    }
+
+    private JButton butonOlustur(String yazi, Color arkaPlan, Color yaziRengi) {
+        JButton btn = new JButton(yazi);
+        btn.setFont(new Font("Consolas", 1, 20));
+        btn.setBackground(arkaPlan);
+        btn.setForeground(yaziRengi);
+        btn.setFocusPainted(false);
+        btn.setFocusable(false);
+        btn.setBorder(BorderFactory.createLineBorder(new Color(0, 240, 255), 2));
+        btn.setCursor(new Cursor(12));
+        return btn;
+    }
+
+    private void duraklatmayiDegistir() {
+        this.duraklatildi = !this.duraklatildi;
+        if (this.duraklatildi) {
+            this.baslatDevamButonu.setText("DEVAM ET");
+            this.baslatDevamButonu.setVisible(true);
+            this.sagUstDuraklatButonu.setText("DEVAM ET (P)");
+            this.sol = this.sag = this.yukari = this.asagi = false;
+        } else {
+            this.baslatDevamButonu.setVisible(false);
+            this.sagUstDuraklatButonu.setText("DURAKLAT (P)");
+        }
+
+        this.repaint();
+    }
+
+    private void engelEkle(double zKonumu) {
+        double x = (double)(this.random.nextInt(700) - 350);
+        double y = (double)(this.random.nextInt(440) - 220);
+        double boyut = (double)(65 + this.random.nextInt(45));
+        Color renk = new Color(220, 40 + this.random.nextInt(80), 80 + this.random.nextInt(100));
+        this.engeller.add(new Engel3D(x, y, zKonumu, boyut, renk));
+    }
+
+    private void oyunuSifirla() {
+        this.oyuncuX = (double)0.0F;
+        this.oyuncuY = (double)0.0F;
+        this.hizX = (double)0.0F;
+        this.hizY = (double)0.0F;
+        this.skor = 0;
+        this.oyunHizi = (double)18.0F;
+        this.oyunBitti = false;
+        this.duraklatildi = false;
+        this.oyunBasladi = true;
+        this.baslatDevamButonu.setVisible(false);
+        this.sagUstDuraklatButonu.setText("DURAKLAT (P)");
+        this.sagUstDuraklatButonu.setVisible(true);
+        this.engeller.clear();
+
+        for(int i = 0; i < 20; ++i) {
+            this.engelEkle((double)(800 + i * 150));
+        }
+
+    }
+
+    public void actionPerformed(ActionEvent e) {
+        if (this.oyunBasladi && !this.duraklatildi && !this.oyunBitti) {
+            ++this.animasyonSayaci;
+            this.guncelle();
+        }
+
+        this.repaint();
+    }
+
+    private void guncelle() {
+        double ivme = 1.65;
+        if (this.sol) {
+            this.hizX -= ivme;
+        }
+
+        if (this.sag) {
+            this.hizX += ivme;
+        }
+
+        if (this.yukari) {
+            this.hizY += ivme;
+        }
+
+        if (this.asagi) {
+            this.hizY -= ivme;
+        }
+
+        this.hizX *= 0.85;
+        this.hizY *= 0.85;
+        this.oyuncuX += this.hizX;
+        this.oyuncuY += this.hizY;
+        if (this.oyuncuX < (double)-360.0F) {
+            this.oyuncuX = (double)-360.0F;
+        }
+
+        if (this.oyuncuX > (double)360.0F) {
+            this.oyuncuX = (double)360.0F;
+        }
+
+        if (this.oyuncuY < (double)-220.0F) {
+            this.oyuncuY = (double)-220.0F;
+        }
+
+        if (this.oyuncuY > (double)220.0F) {
+            this.oyuncuY = (double)220.0F;
+        }
+
+        for(Yildiz3D yildiz : this.yildizlar) {
+            yildiz.z -= this.oyunHizi * 1.3;
+            if (yildiz.z <= (double)10.0F) {
+                yildiz.x = (double)(this.random.nextInt(2000) - 1000);
+                yildiz.y = (double)(this.random.nextInt(1600) - 800);
+                yildiz.z = (double)2600.0F;
+            }
+        }
+
+        Iterator<Engel3D> it = this.engeller.iterator();
+        int eklenecekYeniEngel = 0;
+
+        while(it.hasNext()) {
+            Engel3D engel = (Engel3D)it.next();
+            engel.z -= this.oyunHizi;
+            if (engel.z > (double)83.0F && engel.z < (double)153.0F) {
+                double yaricap = engel.boyut * 0.52;
+                if (Math.abs(this.oyuncuX - engel.x) < yaricap && Math.abs(this.oyuncuY - engel.y) < yaricap) {
+                    this.oyunBitti = true;
+                    this.sagUstDuraklatButonu.setVisible(false);
+                }
+            }
+
+            if (engel.z <= (double)10.0F) {
+                it.remove();
+                this.skor += 10;
+                this.oyunHizi += 0.08;
+                ++eklenecekYeniEngel;
+            }
+        }
+
+        for(int i = 0; i < eklenecekYeniEngel; ++i) {
+            this.engelEkle((double)(2900 + this.random.nextInt(200)));
+        }
+
+    }
+
+    private Point dunyaProjeksiyon(double dunyaX, double dunyaY, double dunyaZ) {
+        if (dunyaZ <= (double)1.0F) {
+            dunyaZ = (double)1.0F;
+        }
+
+        double bagilX = dunyaX - this.oyuncuX;
+        double bagilY = dunyaY - (this.oyuncuY + (double)24.0F);
+        double kameraRoll = this.hizX * 0.012;
+        double cosR = Math.cos(kameraRoll);
+        double sinR = Math.sin(kameraRoll);
+        double donmusX = bagilX * cosR - bagilY * sinR;
+        double donmusY = bagilX * sinR + bagilY * cosR;
+        double olcek = (double)460.0F / dunyaZ;
+        int ekranX = (int)((double)450.0F + donmusX * olcek);
+        int ekranY = (int)((double)325.0F - donmusY * olcek);
+        return new Point(ekranX, ekranY);
+    }
+
+    private Point gemiLokalProjeksiyon(double lokalX, double lokalY, double lokalZ, double rollAci, double pitchAci) {
+        double cosR = Math.cos(rollAci);
+        double sinR = Math.sin(rollAci);
+        double rotX = lokalX * cosR - lokalY * sinR;
+        double rotY = lokalX * sinR + lokalY * cosR;
+        double cosP = Math.cos(pitchAci);
+        double sinP = Math.sin(pitchAci);
+        double sonY = rotY * cosP - lokalZ * sinP;
+        double sonZ = rotY * sinP + lokalZ * cosP;
+        double kameraGoreY = sonY - (double)24.0F;
+        double kameraGoreZ = (double)115.0F + sonZ;
+        double olcek = (double)460.0F / kameraGoreZ;
+        int ekranX = (int)((double)450.0F + rotX * olcek);
+        int ekranY = (int)((double)325.0F - kameraGoreY * olcek);
+        return new Point(ekranX, ekranY);
+    }
+
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D)g;
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setColor(Color.WHITE);
+
+        for(Yildiz3D yildiz : this.yildizlar) {
+            Point p = this.dunyaProjeksiyon(yildiz.x, yildiz.y, yildiz.z);
+            int boyut = Math.max(1, (int)((double)850.0F / yildiz.z));
+            g2.fillOval(p.x, p.y, boyut, boyut);
+        }
+
+        g2.setColor(new Color(0, 220, 255, 42));
+
+        for(int x = -420; x <= 420; x += 105) {
+            Point zeminYakin = this.dunyaProjeksiyon((double)x, (double)-260.0F, (double)60.0F);
+            Point zeminUzak = this.dunyaProjeksiyon((double)x, (double)-260.0F, (double)2900.0F);
+            g2.drawLine(zeminYakin.x, zeminYakin.y, zeminUzak.x, zeminUzak.y);
+            Point tavanYakin = this.dunyaProjeksiyon((double)x, (double)260.0F, (double)60.0F);
+            Point tavanUzak = this.dunyaProjeksiyon((double)x, (double)260.0F, (double)2900.0F);
+            g2.drawLine(tavanYakin.x, tavanYakin.y, tavanUzak.x, tavanUzak.y);
+        }
+
+        g2.setColor(new Color(0, 160, 255, 28));
+
+        for(int z = 200; z <= 2800; z += 400) {
+            Point solAlt = this.dunyaProjeksiyon((double)-420.0F, (double)-260.0F, (double)z);
+            Point sagAlt = this.dunyaProjeksiyon((double)420.0F, (double)-260.0F, (double)z);
+            Point sagUst = this.dunyaProjeksiyon((double)420.0F, (double)260.0F, (double)z);
+            Point solUst = this.dunyaProjeksiyon((double)-420.0F, (double)260.0F, (double)z);
+            g2.drawPolygon(new int[]{solAlt.x, sagAlt.x, sagUst.x, solUst.x}, new int[]{solAlt.y, sagAlt.y, sagUst.y, solUst.y}, 4);
+        }
+
+        this.engeller.sort((a, b) -> Double.compare(b.z, a.z));
+
+        for(Engel3D engel : this.engeller) {
+            this.kupCiz(g2, engel);
+        }
+
+        this.uzayGemisiCiz(g2);
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font("Consolas", 1, 20));
+        g2.drawString("SKOR: " + this.skor, 25, 35);
+        g2.drawString(String.format("HIZ: %.1f", this.oyunHizi), 25, 62);
+        if (!this.oyunBasladi) {
+            g2.setColor(new Color(0, 0, 0, 155));
+            g2.fillRect(0, 0, 900, 650);
+            g2.setColor(new Color(0, 230, 255));
+            g2.setFont(new Font("Consolas", 1, 46));
+            g2.drawString("3D UZAY TÜNELİ", 265, 260);
+            g2.setColor(new Color(200, 215, 235));
+            g2.setFont(new Font("Consolas", 0, 18));
+            g2.drawString("Kontroller: W-A-S-D veya Yön Tuşları  |  Duraklat: P / ESC", 165, 310);
+        }
+
+        if (this.duraklatildi && !this.oyunBitti) {
+            g2.setColor(new Color(0, 0, 0, 155));
+            g2.fillRect(0, 0, 900, 650);
+            g2.setColor(new Color(255, 210, 60));
+            g2.setFont(new Font("Consolas", 1, 46));
+            g2.drawString("OYUN DURAKLATILDI", 225, 290);
+        }
+
+        if (this.oyunBitti) {
+            g2.setColor(new Color(0, 0, 0, 175));
+            g2.fillRect(0, 0, 900, 650);
+            g2.setColor(new Color(255, 70, 70));
+            g2.setFont(new Font("Consolas", 1, 52));
+            g2.drawString("ÇARPIŞMA! OYUN BİTTİ", 165, 305);
+            g2.setColor(Color.WHITE);
+            g2.setFont(new Font("Consolas", 0, 24));
+            g2.drawString("Final Skorun: " + this.skor, 340, 355);
+            g2.drawString("Yeniden başlamak için ENTER tuşuna bas", 205, 400);
+        }
+
+    }
+
+    private void kupCiz(Graphics2D g2, Engel3D engel) {
+        double yari = engel.boyut / (double)2.0F;
+        double derinlik = engel.boyut;
+        Point f1 = this.dunyaProjeksiyon(engel.x - yari, engel.y + yari, engel.z);
+        Point f2 = this.dunyaProjeksiyon(engel.x + yari, engel.y + yari, engel.z);
+        Point f3 = this.dunyaProjeksiyon(engel.x + yari, engel.y - yari, engel.z);
+        Point f4 = this.dunyaProjeksiyon(engel.x - yari, engel.y - yari, engel.z);
+        Point b1 = this.dunyaProjeksiyon(engel.x - yari, engel.y + yari, engel.z + derinlik);
+        Point b2 = this.dunyaProjeksiyon(engel.x + yari, engel.y + yari, engel.z + derinlik);
+        Point b3 = this.dunyaProjeksiyon(engel.x + yari, engel.y - yari, engel.z + derinlik);
+        Point b4 = this.dunyaProjeksiyon(engel.x - yari, engel.y - yari, engel.z + derinlik);
+        float parlaklik = (float)Math.max(0.15, Math.min((double)1.0F, (double)1.0F - engel.z / (double)3000.0F));
+        Color onRenk = new Color((int)((float)engel.renk.getRed() * parlaklik), (int)((float)engel.renk.getGreen() * parlaklik), (int)((float)engel.renk.getBlue() * parlaklik));
+        Color kenarRenk = onRenk.darker();
+        g2.setColor(kenarRenk);
+        g2.fillPolygon(new int[]{f1.x, b1.x, b2.x, f2.x}, new int[]{f1.y, b1.y, b2.y, f2.y}, 4);
+        g2.fillPolygon(new int[]{f2.x, b2.x, b3.x, f3.x}, new int[]{f2.y, b2.y, b3.y, f3.y}, 4);
+        g2.fillPolygon(new int[]{f4.x, b4.x, b3.x, f3.x}, new int[]{f4.y, b4.y, b3.y, f3.y}, 4);
+        g2.fillPolygon(new int[]{f1.x, b1.x, b4.x, f4.x}, new int[]{f1.y, b1.y, b4.y, f4.y}, 4);
+        g2.setColor(onRenk);
+        g2.fillPolygon(new int[]{f1.x, f2.x, f3.x, f4.x}, new int[]{f1.y, f2.y, f3.y, f4.y}, 4);
+        g2.setColor(new Color(255, 180, 180, (int)(parlaklik * 255.0F)));
+        g2.drawPolygon(new int[]{f1.x, f2.x, f3.x, f4.x}, new int[]{f1.y, f2.y, f3.y, f4.y}, 4);
+    }
+
+    private void uzayGemisiCiz(Graphics2D g2) {
+        double roll = -this.hizX * 0.032;
+        double pitch = this.hizY * 0.022;
+        Point burunUcu = this.gemiLokalProjeksiyon((double)0.0F, (double)-1.0F, (double)46.0F, roll, pitch);
+        Point burunSol = this.gemiLokalProjeksiyon((double)-7.0F, (double)2.0F, (double)24.0F, roll, pitch);
+        Point burunSag = this.gemiLokalProjeksiyon((double)7.0F, (double)2.0F, (double)24.0F, roll, pitch);
+        Point burunAlt = this.gemiLokalProjeksiyon((double)0.0F, (double)-5.0F, (double)24.0F, roll, pitch);
+        Point govdeSolUst = this.gemiLokalProjeksiyon((double)-11.0F, (double)5.0F, (double)-6.0F, roll, pitch);
+        Point govdeSagUst = this.gemiLokalProjeksiyon((double)11.0F, (double)5.0F, (double)-6.0F, roll, pitch);
+        Point govdeSolAlt = this.gemiLokalProjeksiyon((double)-9.0F, (double)-6.0F, (double)-6.0F, roll, pitch);
+        Point govdeSagAlt = this.gemiLokalProjeksiyon((double)9.0F, (double)-6.0F, (double)-6.0F, roll, pitch);
+        Point solKanatKokOn = this.gemiLokalProjeksiyon((double)-10.0F, (double)0.0F, (double)12.0F, roll, pitch);
+        Point solKanatUcOn = this.gemiLokalProjeksiyon((double)-38.0F, (double)-4.0F, (double)-2.0F, roll, pitch);
+        Point solKanatUcArka = this.gemiLokalProjeksiyon((double)-36.0F, (double)-3.0F, (double)-10.0F, roll, pitch);
+        Point solKanatKokArka = this.gemiLokalProjeksiyon((double)-11.0F, (double)1.0F, (double)-8.0F, roll, pitch);
+        Point sagKanatKokOn = this.gemiLokalProjeksiyon((double)10.0F, (double)0.0F, (double)12.0F, roll, pitch);
+        Point sagKanatUcOn = this.gemiLokalProjeksiyon((double)38.0F, (double)-4.0F, (double)-2.0F, roll, pitch);
+        Point sagKanatUcArka = this.gemiLokalProjeksiyon((double)36.0F, (double)-3.0F, (double)-10.0F, roll, pitch);
+        Point sagKanatKokArka = this.gemiLokalProjeksiyon((double)11.0F, (double)1.0F, (double)-8.0F, roll, pitch);
+        Point solYuzgecAlt = this.gemiLokalProjeksiyon((double)-7.0F, (double)4.0F, (double)-2.0F, roll, pitch);
+        Point solYuzgecUst = this.gemiLokalProjeksiyon((double)-12.0F, (double)16.0F, (double)-9.0F, roll, pitch);
+        Point solYuzgecArka = this.gemiLokalProjeksiyon((double)-8.0F, (double)4.0F, (double)-10.0F, roll, pitch);
+        Point sagYuzgecAlt = this.gemiLokalProjeksiyon((double)7.0F, (double)4.0F, (double)-2.0F, roll, pitch);
+        Point sagYuzgecUst = this.gemiLokalProjeksiyon((double)12.0F, (double)16.0F, (double)-9.0F, roll, pitch);
+        Point sagYuzgecArka = this.gemiLokalProjeksiyon((double)8.0F, (double)4.0F, (double)-10.0F, roll, pitch);
+        Point kokpitOn = this.gemiLokalProjeksiyon((double)0.0F, (double)4.0F, (double)22.0F, roll, pitch);
+        Point kokpitSol = this.gemiLokalProjeksiyon((double)-5.0F, (double)6.0F, (double)8.0F, roll, pitch);
+        Point kokpitSag = this.gemiLokalProjeksiyon((double)5.0F, (double)6.0F, (double)8.0F, roll, pitch);
+        Point kokpitArka = this.gemiLokalProjeksiyon((double)0.0F, (double)8.0F, (double)2.0F, roll, pitch);
+        Point solMotor = this.gemiLokalProjeksiyon((double)-5.0F, (double)-1.0F, (double)-9.0F, roll, pitch);
+        Point sagMotor = this.gemiLokalProjeksiyon((double)5.0F, (double)-1.0F, (double)-9.0F, roll, pitch);
+        g2.setColor(new Color(20, 45, 70));
+        g2.fillPolygon(new int[]{burunUcu.x, burunAlt.x, govdeSagAlt.x, govdeSolAlt.x}, new int[]{burunUcu.y, burunAlt.y, govdeSagAlt.y, govdeSolAlt.y}, 4);
+        g2.setColor(new Color(35, 110, 165));
+        g2.fillPolygon(new int[]{solKanatKokOn.x, solKanatUcOn.x, solKanatUcArka.x, solKanatKokArka.x}, new int[]{solKanatKokOn.y, solKanatUcOn.y, solKanatUcArka.y, solKanatKokArka.y}, 4);
+        g2.fillPolygon(new int[]{sagKanatKokOn.x, sagKanatUcOn.x, sagKanatUcArka.x, sagKanatKokArka.x}, new int[]{sagKanatKokOn.y, sagKanatUcOn.y, sagKanatUcArka.y, sagKanatKokArka.y}, 4);
+        g2.setColor(new Color(0, 240, 255));
+        g2.drawLine(solKanatKokOn.x, solKanatKokOn.y, solKanatUcOn.x, solKanatUcOn.y);
+        g2.drawLine(sagKanatKokOn.x, sagKanatKokOn.y, sagKanatUcOn.x, sagKanatUcOn.y);
+        g2.setColor(new Color(65, 175, 230));
+        g2.fillPolygon(new int[]{burunUcu.x, burunSol.x, govdeSolUst.x, govdeSagUst.x, burunSag.x}, new int[]{burunUcu.y, burunSol.y, govdeSolUst.y, govdeSagUst.y, burunSag.y}, 5);
+        g2.setColor(new Color(30, 75, 110));
+        g2.fillPolygon(new int[]{govdeSolUst.x, govdeSagUst.x, govdeSagAlt.x, govdeSolAlt.x}, new int[]{govdeSolUst.y, govdeSagUst.y, govdeSagAlt.y, govdeSolAlt.y}, 4);
+        g2.setColor(new Color(0, 195, 240));
+        g2.fillPolygon(new int[]{solYuzgecAlt.x, solYuzgecUst.x, solYuzgecArka.x}, new int[]{solYuzgecAlt.y, solYuzgecUst.y, solYuzgecArka.y}, 3);
+        g2.fillPolygon(new int[]{sagYuzgecAlt.x, sagYuzgecUst.x, sagYuzgecArka.x}, new int[]{sagYuzgecAlt.y, sagYuzgecUst.y, sagYuzgecArka.y}, 3);
+        g2.setColor(new Color(15, 25, 45));
+        g2.fillPolygon(new int[]{kokpitOn.x, kokpitSol.x, kokpitArka.x, kokpitSag.x}, new int[]{kokpitOn.y, kokpitSol.y, kokpitArka.y, kokpitSag.y}, 4);
+        g2.setColor(new Color(130, 245, 255, 180));
+        g2.drawPolygon(new int[]{kokpitOn.x, kokpitSol.x, kokpitArka.x, kokpitSag.x}, new int[]{kokpitOn.y, kokpitSol.y, kokpitArka.y, kokpitSag.y}, 4);
+        int alevTitreme = this.oyunBasladi && !this.duraklatildi && this.animasyonSayaci % 4 < 2 ? 4 : 0;
+        g2.setColor(new Color(0, 220, 255, 200));
+        g2.fillOval(solMotor.x - 9 - alevTitreme / 2, solMotor.y - 6, 18 + alevTitreme, 12);
+        g2.fillOval(sagMotor.x - 9 - alevTitreme / 2, sagMotor.y - 6, 18 + alevTitreme, 12);
+        g2.setColor(Color.WHITE);
+        g2.fillOval(solMotor.x - 4, solMotor.y - 3, 8, 6);
+        g2.fillOval(sagMotor.x - 4, sagMotor.y - 3, 8, 6);
+    }
+
+    public void keyPressed(KeyEvent e) {
+        int tus = e.getKeyCode();
+        if (tus == 65 || tus == 37) {
+            this.sol = true;
+        }
+
+        if (tus == 68 || tus == 39) {
+            this.sag = true;
+        }
+
+        if (tus == 87 || tus == 38) {
+            this.yukari = true;
+        }
+
+        if (tus == 83 || tus == 40) {
+            this.asagi = true;
+        }
+
+        if ((tus == 80 || tus == 27) && this.oyunBasladi && !this.oyunBitti) {
+            this.duraklatmayiDegistir();
+        }
+
+        if (tus == 10) {
+            if (!this.oyunBasladi) {
+                this.oyunBasladi = true;
+                this.baslatDevamButonu.setVisible(false);
+                this.sagUstDuraklatButonu.setVisible(true);
+            } else if (this.oyunBitti) {
+                this.oyunuSifirla();
+            }
+        }
+
+    }
+
+    public void keyReleased(KeyEvent e) {
+        int tus = e.getKeyCode();
+        if (tus == 65 || tus == 37) {
+            this.sol = false;
+        }
+
+        if (tus == 68 || tus == 39) {
+            this.sag = false;
+        }
+
+        if (tus == 87 || tus == 38) {
+            this.yukari = false;
+        }
+
+        if (tus == 83 || tus == 40) {
+            this.asagi = false;
+        }
+
+    }
+
+    public void keyTyped(KeyEvent e) {
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            JFrame pencere = new JFrame("Java 3D Uzay Tüneli - 3. Şahıs Kamera");
+            pencere.setDefaultCloseOperation(3);
+            pencere.setResizable(false);
+            pencere.add(new AnaClass());
+            pencere.pack();
+            pencere.setLocationRelativeTo((Component)null);
+            pencere.setVisible(true);
+        });
+    }
+
+    private static class Engel3D {
+        double x;
+        double y;
+        double z;
+        double boyut;
+        Color renk;
+
+        Engel3D(double x, double y, double z, double boyut, Color renk) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.boyut = boyut;
+            this.renk = renk;
+        }
+    }
+
+    private static class Yildiz3D {
+        double x;
+        double y;
+        double z;
+
+        Yildiz3D(double x, double y, double z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+    }
+}
